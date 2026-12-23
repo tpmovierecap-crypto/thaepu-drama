@@ -31,9 +31,14 @@
     .poster-box img { width: 100%; height: 100%; object-fit: cover; display: block; }
     .ep-badge { position: absolute; top: 8px; right: 8px; background: rgba(0,0,0,0.68); color: #fff; font-size: 11px; padding: 3px 8px; border-radius: 999px; }
     .vip-badge { position: absolute; top: 8px; left: 8px; background: var(--pink); color: #fff; font-size: 10px; padding: 3px 7px; border-radius: 999px; font-weight: 700; }
-    .movie-title { font-weight: 700; font-size: 14px; margin: 0 0 3px; }
-    .movie-sub { font-size: 12px; color: var(--pink-dark); }
-    input, select { width: 100%; border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; font-size: 14px; background: #fff; color: var(--text); margin-bottom: 8px; }
+    .vip-badge.free { background: var(--ok); }
+    .movie-title { font-weight: 700; font-size: 14px; margin: 0 0 3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .movie-sub { font-size: 11px; color: var(--pink-dark); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; min-height: 16px; }
+    .ep-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: 10px; }
+    .ep-btn { padding: 9px 4px; font-size: 12px; border-radius: 10px; background: var(--soft); color: var(--pink-dark); border: 1px solid rgba(236,72,153,0.2); }
+    .ep-btn.locked { background: #f3f4f6; color: #6b7280; border-color: var(--line); }
+    .ep-btn.active { background: var(--pink); color: #fff; }
+    input, select, textarea { width: 100%; border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; font-size: 14px; background: #fff; color: var(--text); margin-bottom: 8px; font-family: inherit; }
     button { border: none; border-radius: 12px; padding: 10px 14px; font-weight: 700; font-size: 14px; cursor: pointer; background: var(--pink); color: #fff; }
     button.ghost { background: var(--soft); color: var(--pink-dark); }
     button.ok { background: var(--ok); color: #fff; }
@@ -50,6 +55,7 @@
     .nav-btn.active { color: var(--pink-dark); }
     .hidden { display: none !important; }
     .muted { color: var(--muted); font-size: 12px; }
+    .detail-summary { font-size: 13px; line-height: 1.55; color: var(--text); margin: 8px 0; white-space: pre-wrap; }
   </style>
 </head>
 <body>
@@ -74,6 +80,17 @@
         <button class="ghost" onclick="closePlayer()">ပိတ်မည်</button>
       </div>
       <div id="playerBody"></div>
+    </section>
+
+    <section id="detailCard" class="card hidden">
+      <div class="row" style="justify-content:space-between; margin-bottom:8px;">
+        <strong id="detailTitle"></strong>
+        <button class="ghost" onclick="closeDetail()">နောက်သို့</button>
+      </div>
+      <div id="detailMeta" class="muted"></div>
+      <div id="detailSummary" class="detail-summary"></div>
+      <h4 style="margin:12px 0 6px;">အပိုင်းများ (Episodes)</h4>
+      <div id="episodeGrid" class="ep-grid"></div>
     </section>
 
     <section id="page-home">
@@ -132,20 +149,27 @@
         <h4 style="margin:0 0 8px;">Add new movie</h4>
         <input id="mTitle" placeholder="Movie name" />
         <div class="row">
-          <input id="mParts" placeholder="Number of parts" style="flex:1;" />
-          <input id="mVipStart" type="number" placeholder="VIP starting section (0 = All VIP)" style="flex:1;" />
+          <input id="mParts" placeholder="Number of parts (ဥပမာ 57)" style="flex:1;" />
+          <select id="mVipMode" style="flex:1;">
+            <option value="free">Free (အကုန် Free)</option>
+            <option value="partial">VIP from EP (သတ်မှတ်အပိုင်းမှစ)</option>
+            <option value="all">All VIP (အကုန် VIP)</option>
+          </select>
         </div>
-        <input id="mSummary" placeholder="Summary" />
+        <input id="mVipStart" type="number" placeholder="VIP စမည့်အပိုင်းနံပါတ် (ဥပမာ 10)" />
+        <textarea id="mSummary" rows="3" placeholder="Summary"></textarea>
         <button onclick="addMovie()">Add</button>
         <div id="adminMovieList" style="margin-top:12px;"></div>
       </div>
 
       <div id="atab-media" class="card hidden">
         <h4 style="margin:0 0 8px;">Link & Poster</h4>
-        <select id="mediaMovieSelect"></select>
+        <select id="mediaMovieSelect" onchange="loadSelectedMedia()"></select>
         <input id="posterFile" type="file" accept="image/*" />
         <input id="posterUrl" placeholder="Poster Image URL (https://...)" />
-        <input id="videoUrl" placeholder="Video / Telegram Link (https://...)" />
+        <input id="videoUrl" placeholder="Default Video / Telegram Link (https://...)" />
+        <label class="muted">အပိုင်းအလိုက် Link များ (တစ်ကြောင်းကို တစ်ပိုင်း - ဥပမာ EP 1, EP 2...)</label>
+        <textarea id="epLinksBox" rows="4" placeholder="https://link-ep-1&#10;https://link-ep-2"></textarea>
         <button onclick="saveMedia()">Save Media</button>
       </div>
 
@@ -202,7 +226,7 @@
     };
     const saveLocalUser = () => localStorage.setItem("tp_user_data", JSON.stringify(localUser));
 
-    function fileToDataUrl(file, maxW = 600) {
+    function fileToDataUrl(file, maxW = 500) {
       return new Promise((resolve) => {
         const reader = new FileReader();
         reader.onload = () => {
@@ -222,15 +246,32 @@
 
     const isVipUnlocked = () => (state.vipUsers || []).includes(uid) || (state.vipUsers || []).includes((localUser.handle || "").toLowerCase());
 
+    function getMovieAccessLabel(m) {
+      const mode = m.vipMode || (Number(m.vipStart || 0) > 0 ? "partial" : "free");
+      if (mode === "all") return { text: "VIP", cls: "" };
+      if (mode === "partial" && Number(m.vipStart || 0) > 0) return { text: `VIP EP ${m.vipStart}+`, cls: "" };
+      return { text: "FREE", cls: "free" };
+    }
+
+    function isEpisodeLocked(m, epNum) {
+      if (isVipUnlocked()) return false;
+      const mode = m.vipMode || (Number(m.vipStart || 0) > 0 ? "partial" : "free");
+      if (mode === "all") return true;
+      if (mode === "partial" && Number(m.vipStart || 0) > 0) return epNum >= Number(m.vipStart);
+      return false;
+    }
+
     function goPage(page) {
       ["home", "vip", "history", "saved", "admin"].forEach((p) => document.getElementById("page-" + p).classList.toggle("hidden", p !== page));
       document.querySelectorAll(".nav-btn").forEach((b) => b.classList.toggle("active", b.dataset.page === page));
+      if (page !== "home") closeDetail();
       renderAll();
     }
 
     function switchAdminTab(tab) {
       ["drama", "media", "pay", "vip"].forEach((t) => document.getElementById("atab-" + t).classList.toggle("hidden", t !== tab));
       document.querySelectorAll(".tab").forEach((b) => b.classList.toggle("active", b.dataset.atab === tab));
+      if (tab === "media") loadSelectedMedia();
     }
 
     function renderAll() {
@@ -248,18 +289,19 @@
       grid.innerHTML = "";
       (state.movies || []).forEach((m, idx) => {
         const saved = (localUser.saved || []).includes(m.id);
+        const badge = getMovieAccessLabel(m);
         const card = document.createElement("div");
         card.className = "card"; card.style.padding = "10px";
         card.innerHTML = `
-          <div class="poster-box">
+          <div class="poster-box" onclick="openDetail(${idx})" style="cursor:pointer;">
             ${m.poster ? `<img src="${m.poster}" alt="${m.title}" />` : ""}
             ${m.parts ? `<div class="ep-badge">${m.parts}</div>` : ""}
-            <div class="vip-badge">${Number(m.vipStart || 0) > 0 ? `VIP ep ${m.vipStart}+` : "VIP"}</div>
+            <div class="vip-badge ${badge.cls}">${badge.text}</div>
           </div>
-          <div class="movie-title">${m.title}</div>
-          <div class="movie-sub">${m.summary || ""}</div>
+          <div class="movie-title" onclick="openDetail(${idx})" style="cursor:pointer;">${m.title}</div>
+          <div class="movie-sub">${badge.text}</div>
           <div class="row" style="margin-top:8px;">
-            <button style="flex:1; padding:8px;" onclick="watchMovie(${idx})">Watch</button>
+            <button style="flex:1; padding:8px;" onclick="openDetail(${idx})">Watch</button>
             <button class="ghost" style="padding:8px 10px;" onclick="toggleSave('${m.id}')">${saved ? "Saved" : "Save"}</button>
           </div>`;
         grid.appendChild(card);
@@ -280,10 +322,17 @@
 
       document.getElementById("historyList").innerHTML = (localUser.history || []).map((h) => `<div class="list-item"><div><strong>${h.title}</strong></div><span class="muted">${h.date}</span></div>`).join("") || `<div class="muted">No history yet</div>`;
       const savedMovies = (state.movies || []).filter((m) => (localUser.saved || []).includes(m.id));
-      document.getElementById("savedList").innerHTML = savedMovies.map((m) => `<div class="list-item"><strong>${m.title}</strong><button class="ghost" onclick="watchById('${m.id}')">Watch</button></div>`).join("") || `<div class="muted">No saved movies</div>`;
+      document.getElementById("savedList").innerHTML = savedMovies.map((m) => `<div class="list-item"><strong>${m.title}</strong><button class="ghost" onclick="openById('${m.id}')">Watch</button></div>`).join("") || `<div class="muted">No saved movies</div>`;
 
-      document.getElementById("mediaMovieSelect").innerHTML = (state.movies || []).map((m) => `<option value="${m.id}">${m.title}</option>`).join("");
-      document.getElementById("adminMovieList").innerHTML = (state.movies || []).map((m) => `<div class="list-item"><div><strong>${m.title}</strong> <span class="muted">(${m.parts || "N/A"})</span></div><button class="danger" onclick="deleteMovie('${m.id}')">Delete</button></div>`).join("");
+      const sel = document.getElementById("mediaMovieSelect");
+      const prevVal = sel.value;
+      sel.innerHTML = (state.movies || []).map((m) => `<option value="${m.id}">${m.title}</option>`).join("");
+      if (prevVal && (state.movies || []).some((m) => m.id === prevVal)) sel.value = prevVal;
+
+      document.getElementById("adminMovieList").innerHTML = (state.movies || []).map((m) => {
+        const b = getMovieAccessLabel(m);
+        return `<div class="list-item"><div><strong>${m.title}</strong> <span class="muted">(${m.parts || "N/A"} · ${b.text})</span></div><button class="danger" onclick="deleteMovie('${m.id}')">Delete</button></div>`;
+      }).join("");
 
       const slips = state.slips || [];
       document.getElementById("pendingCount").textContent = slips.filter((s) => s.status === "pending").length;
@@ -309,27 +358,41 @@
     window.addMovie = async () => {
       const title = document.getElementById("mTitle").value.trim();
       if (!title) return alert("Movie name ထည့်ပါ။");
+      const vipMode = document.getElementById("mVipMode").value;
+      const vipStart = Number(document.getElementById("mVipStart").value || 0);
       state.movies.unshift({
         id: "m_" + Date.now(), title,
         parts: document.getElementById("mParts").value.trim(),
-        vipStart: Number(document.getElementById("mVipStart").value || 0),
+        vipMode,
+        vipStart: vipMode === "partial" ? vipStart : 0,
         summary: document.getElementById("mSummary").value.trim(),
-        poster: "", link: ""
+        poster: "", link: "", epLinks: []
       });
       ["mTitle", "mParts", "mVipStart", "mSummary"].forEach((id) => (document.getElementById(id).value = ""));
       await syncState();
     };
+
     window.deleteMovie = async (id) => { state.movies = state.movies.filter((m) => m.id !== id); await syncState(); };
+
+    window.loadSelectedMedia = () => {
+      const m = state.movies.find((x) => x.id === document.getElementById("mediaMovieSelect").value);
+      if (!m) return;
+      document.getElementById("posterUrl").value = m.poster && !m.poster.startsWith("data:") ? m.poster : "";
+      document.getElementById("videoUrl").value = m.link || "";
+      document.getElementById("epLinksBox").value = (m.epLinks || []).join("\n");
+    };
+
     window.saveMedia = async () => {
       const m = state.movies.find((x) => x.id === document.getElementById("mediaMovieSelect").value);
       if (!m) return;
       const f = document.getElementById("posterFile").files[0];
       const u = document.getElementById("posterUrl").value.trim();
       if (f) m.poster = await fileToDataUrl(f, 500); else if (u) m.poster = u;
-      const v = document.getElementById("videoUrl").value.trim();
-      if (v) m.link = v;
-      await syncState(); alert("Poster & Link သိမ်းပြီးပါပြီ။");
+      m.link = document.getElementById("videoUrl").value.trim();
+      m.epLinks = document.getElementById("epLinksBox").value.split("\n").map((s) => s.trim()).filter(Boolean);
+      await syncState(); alert("Poster & Links သိမ်းပြီးပါပြီ။");
     };
+
     window.savePay = async () => {
       const f = document.getElementById("qrFile").files[0];
       state.pay = {
@@ -341,6 +404,7 @@
       };
       await syncState(); alert("Payment info သိမ်းပြီးပါပြီ။");
     };
+
     window.submitSlip = async () => {
       const user = document.getElementById("slipUser").value.trim() || localUser.handle || uid;
       const ref = document.getElementById("slipRef").value.trim();
@@ -350,6 +414,7 @@
       state.slips.unshift({ id: "s_" + Date.now(), uid, user, ref, img, status: "pending" });
       await syncState(); alert("Slip ပို့ပြီးပါပြီ။");
     };
+
     window.approveSlip = async (id) => {
       const s = state.slips.find((x) => x.id === id); if (!s) return;
       s.status = "approved";
@@ -357,78 +422,75 @@
       if (s.user && s.user.startsWith("@") && !state.vipUsers.includes(s.user.toLowerCase())) state.vipUsers.push(s.user.toLowerCase());
       await syncState();
     };
-    window.rejectSlip = async (id) => {
-  const s = state.slips.find((x) => x.id === id);
-  if (s) s.status = "rejected";
-  await syncState();
-};
+    window.rejectSlip = async (id) => { const s = state.slips.find((x) => x.id === id); if (s) s.status = "rejected"; await syncState(); };
+    window.toggleSave = (id) => { const i = localUser.saved.indexOf(id); if (i >= 0) localUser.saved.splice(i, 1); else localUser.saved.unshift(id); saveLocalUser(); renderAll(); };
+    window.saveProfile = async () => {
+      localUser.name = document.getElementById("profName").value.trim() || "Tp Chinese Drama";
+      localUser.handle = document.getElementById("profHandle").value.trim();
+      const f = document.getElementById("profFile").files[0];
+      if (f) localUser.avatar = await fileToDataUrl(f, 240);
+      saveLocalUser(); renderAll(); alert("Profile သိမ်းပြီးပါပြီ။");
+    };
 
-window.toggleSave = (id) => {
-  const i = localUser.saved.indexOf(id);
-  if (i >= 0) localUser.saved.splice(i, 1);
-  else localUser.saved.unshift(id);
-  saveLocalUser();
-  renderAll();
-};
+    window.openById = (id) => {
+      const idx = state.movies.findIndex((m) => m.id === id);
+      if (idx >= 0) { goPage("home"); openDetail(idx); }
+    };
 
-window.saveProfile = async () => {
-  localUser.name = document.getElementById("profName").value.trim() || "Tp Chinese Drama";
-  localUser.handle = document.getElementById("profHandle").value.trim();
-  const f = document.getElementById("profFile").files[0];
-  if (f) localUser.avatar = await fileToDataUrl(f, 240);
-  saveLocalUser();
-  renderAll();
-  alert("Profile သိမ်းပြီးပါပြီ။");
-};
+    window.openDetail = (idx) => {
+      const m = state.movies[idx]; if (!m) return;
+      const dCard = document.getElementById("detailCard");
+      document.getElementById("detailTitle").textContent = m.title;
+      const badge = getMovieAccessLabel(m);
+      document.getElementById("detailMeta").textContent = `${m.parts || "1"} · ${badge.text}`;
+      document.getElementById("detailSummary").textContent = m.summary || "";
+      const total = Math.max(parseInt(m.parts) || 0, (m.epLinks || []).length, 1);
+      const epGrid = document.getElementById("episodeGrid");
+      epGrid.innerHTML = "";
+      for (let ep = 1; ep <= total; ep++) {
+        const locked = isEpisodeLocked(m, ep);
+        const btn = document.createElement("button");
+        btn.className = "ep-btn" + (locked ? " locked" : "");
+        btn.textContent = locked ? `EP ${ep} 🔒` : `EP ${ep}`;
+        btn.onclick = () => playEpisode(idx, ep);
+        epGrid.appendChild(btn);
+      }
+      dCard.classList.remove("hidden");
+      dCard.scrollIntoView({ behavior: "smooth" });
+    };
 
-window.watchById = (id) => {
-  const idx = state.movies.findIndex((m) => m.id === id);
-  if (idx >= 0) watchMovie(idx);
-};
+    window.closeDetail = () => document.getElementById("detailCard").classList.add("hidden");
 
-window.watchMovie = (idx) => {
-  const m = state.movies[idx];
-  if (!m) return;
-  if (Number(m.vipStart || 0) === 0 && !isVipUnlocked()) {
-    alert("VIP ဇာတ်ကားပါ။ VIP tab မှာ slip တင်ပြီး approve ယူပါ။");
-    goPage("vip");
-    return;
-  }
-  localUser.history.unshift({ title: m.title, date: new Date().toLocaleDateString("en-GB") });
-  saveLocalUser();
-  const box = document.getElementById("playerCard"), body = document.getElementById("playerBody");
-  document.getElementById("playerTitle").textContent = m.title;
-  box.classList.remove("hidden");
-  if (!m.link) body.innerHTML = `<div class="muted">Video link မထည့်ရသေးပါ။</div>`;
-  else if (m.link.includes("t.me/")) body.innerHTML = `<a href="${m.link}" target="_blank"><button style="width:100%;">Telegram မှာ တိုက်ရိုက်ကြည့်ရန်</button></a>`;
-  else if (m.link.match(/\.(mp4|webm|m3u8)(\?|$)/i)) body.innerHTML = `<video src="${m.link}" controls autoplay playsinline></video>`;
-  else body.innerHTML = `<iframe src="${m.link}" allowfullscreen></iframe>`;
-  box.scrollIntoView({ behavior: "smooth" });
-  renderAll();
-};
+    window.playEpisode = (idx, epNum) => {
+      const m = state.movies[idx]; if (!m) return;
+      if (isEpisodeLocked(m, epNum)) {
+        alert(`EP ${epNum} က VIP အပိုင်းပါ။ VIP tab မှာ slip တင်ပြီး approve ယူပါ။`);
+        goPage("vip");
+        return;
+      }
+      const link = (m.epLinks && m.epLinks[epNum - 1]) ? m.epLinks[epNum - 1] : (m.link || "");
+      localUser.history.unshift({ title: `${m.title} · EP ${epNum}`, date: new Date().toLocaleDateString("en-GB") });
+      saveLocalUser();
 
-window.closePlayer = () => {
-  document.getElementById("playerCard").classList.add("hidden");
-  document.getElementById("playerBody").innerHTML = "";
-};
-
-loadLocalUser();
-renderAll();
-try {
-  firebase.initializeApp(firebaseConfig);
-  db = firebase.firestore();
-  const b = document.getElementById("cloudBadge");
-  b.textContent = "Live Cloud";
-  b.className = "pill live";
-  db.collection("portal").doc("main").onSnapshot((doc) => {
-    if (doc.exists) {
-      state = { ...state, ...doc.data() };
+      const box = document.getElementById("playerCard"), body = document.getElementById("playerBody");
+      document.getElementById("playerTitle").textContent = `${m.title} · EP ${epNum}`;
+      box.classList.remove("hidden");
+      if (!link) body.innerHTML = `<div class="muted">EP ${epNum} အတွက် Video link မထည့်ရသေးပါ။ Admin → Link & Poster ထဲမှာ ထည့်ပါ။</div>`;
+      else if (link.includes("t.me/")) body.innerHTML = `<a href="${link}" target="_blank"><button style="width:100%;">Telegram မှာ EP ${epNum} ကြည့်ရန်</button></a>`;
+      else if (link.match(/\.(mp4|webm|m3u8)(\?|$)/i)) body.innerHTML = `<video src="${link}" controls autoplay playsinline></video>`;
+      else body.innerHTML = `<iframe src="${link}" allowfullscreen></iframe>`;
+      box.scrollIntoView({ behavior: "smooth" });
       renderAll();
-    }
-  });
-} catch (e) {
-  console.error(e);
-}
+    };
+
+    window.closePlayer = () => { document.getElementById("playerCard").classList.add("hidden"); document.getElementById("playerBody").innerHTML = ""; };
+
+    loadLocalUser(); renderAll();
+    try {
+      firebase.initializeApp(firebaseConfig); db = firebase.firestore();
+      const b = document.getElementById("cloudBadge"); b.textContent = "Live Cloud"; b.className = "pill live";
+      db.collection("portal").doc("main").onSnapshot((doc) => { if (doc.exists) { state = { ...state, ...doc.data() }; renderAll(); } });
+    } catch (e) { console.error(e); }
   </script>
 </body>
 </html>
