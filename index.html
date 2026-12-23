@@ -195,7 +195,7 @@
     <button class="nav-btn" data-page="vip" onclick="goPage('vip')">VIP</button>
     <button class="nav-btn" data-page="history" onclick="goPage('history')">History</button>
     <button class="nav-btn" data-page="saved" onclick="goPage('saved')">Saved</button>
-    <button class="nav-btn" data-page="admin" onclick="goPage('admin')">Admin</button>
+    <button class="nav-btn" id="navAdmin" data-page="admin" onclick="goPage('admin')">Admin</button>
   </nav>
 
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
@@ -350,7 +350,7 @@
 
     async function syncState() {
       renderAll();
-      if (!db) return;
+        if (!db) return;
       try { await db.collection("portal").doc("main").set(state, { merge: true }); }
       catch (e) { alert("Firestore error: " + e.message); }
     }
@@ -484,6 +484,12 @@
     };
 
     window.closePlayer = () => { document.getElementById("playerCard").classList.add("hidden"); document.getElementById("playerBody").innerHTML = ""; };
+
+    const isAdminUser = new URLSearchParams(location.search).get("admin") === "tp";
+    if (!isAdminUser) {
+      document.getElementById("navAdmin")?.classList.add("hidden");
+      document.querySelector(".bottom-nav")?.style.setProperty("grid-template-columns", "repeat(4, 1fr)");
+    }
 
     loadLocalUser(); renderAll();
     try {
