@@ -1,0 +1,434 @@
+<!DOCTYPE html>
+<html lang="my">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Tp Chinese Drama</title>
+  <style>
+    :root {
+      --bg: #fdf4f8; --card: #ffffff; --text: #1f1a24; --muted: #6e6578;
+      --pink: #ec4899; --pink-dark: #db2777; --soft: #fce7f3;
+      --line: rgba(31,26,36,0.09); --ok: #16a34a;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: system-ui, -apple-system, sans-serif; background: var(--bg); color: var(--text); padding-bottom: 84px; }
+    header { position: sticky; top: 0; z-index: 20; display: flex; justify-content: space-between; align-items: center; padding: 12px 16px; background: rgba(255,255,255,0.95); border-bottom: 1px solid var(--line); }
+    .brand-wrap { display: flex; align-items: center; gap: 10px; }
+    .logo { width: 38px; height: 38px; border-radius: 999px; background: var(--soft); color: var(--pink-dark); display: grid; place-items: center; font-weight: 800; overflow: hidden; }
+    .logo img { width: 100%; height: 100%; object-fit: cover; }
+    .brand-title { font-weight: 800; font-size: 15px; color: var(--pink-dark); }
+    .brand-sub { font-size: 11px; color: var(--muted); }
+    .pill { font-size: 11px; font-weight: 700; padding: 5px 10px; border-radius: 999px; border: 1px solid var(--line); background: #fff; }
+    .pill.live { color: var(--ok); border-color: rgba(22,163,74,0.3); }
+    .pill.vip { color: #fff; background: var(--pink); border: none; }
+    main { max-width: 680px; margin: 0 auto; padding: 14px; }
+    .banner { background: linear-gradient(135deg, #f472b6, #ec4899); color: #fff; border-radius: 16px; padding: 16px; margin-bottom: 14px; }
+    .banner h2 { margin: 0 0 4px; font-size: 18px; }
+    .banner p { margin: 0; font-size: 13px; }
+    .card { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 14px; margin-bottom: 12px; }
+    .grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+    .poster-box { position: relative; aspect-ratio: 3 / 4; border-radius: 12px; overflow: hidden; background: #f3e8ef; margin-bottom: 8px; }
+    .poster-box img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .ep-badge { position: absolute; top: 8px; right: 8px; background: rgba(0,0,0,0.68); color: #fff; font-size: 11px; padding: 3px 8px; border-radius: 999px; }
+    .vip-badge { position: absolute; top: 8px; left: 8px; background: var(--pink); color: #fff; font-size: 10px; padding: 3px 7px; border-radius: 999px; font-weight: 700; }
+    .movie-title { font-weight: 700; font-size: 14px; margin: 0 0 3px; }
+    .movie-sub { font-size: 12px; color: var(--pink-dark); }
+    input, select { width: 100%; border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; font-size: 14px; background: #fff; color: var(--text); margin-bottom: 8px; }
+    button { border: none; border-radius: 12px; padding: 10px 14px; font-weight: 700; font-size: 14px; cursor: pointer; background: var(--pink); color: #fff; }
+    button.ghost { background: var(--soft); color: var(--pink-dark); }
+    button.ok { background: var(--ok); color: #fff; }
+    button.danger { background: #fee2e2; color: #b91c1c; }
+    .row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+    .tabs { display: flex; gap: 8px; overflow-x: auto; margin-bottom: 12px; }
+    .tab { white-space: nowrap; background: #fff; color: var(--text); border: 1px solid var(--line); }
+    .tab.active { background: var(--pink); color: #fff; border-color: transparent; }
+    .list-item { display: flex; justify-content: space-between; align-items: center; padding: 12px 14px; background: #fff; border: 1px solid var(--line); border-radius: 14px; margin-bottom: 8px; gap: 10px; }
+    .qr-img { max-width: 210px; border-radius: 12px; border: 1px solid var(--line); display: block; margin: 8px 0; }
+    video, iframe { width: 100%; aspect-ratio: 16 / 9; border-radius: 14px; border: 0; background: #000; }
+    .bottom-nav { position: fixed; bottom: 0; left: 0; right: 0; z-index: 30; display: grid; grid-template-columns: repeat(5, 1fr); background: #fff; border-top: 1px solid var(--line); padding: 6px 4px; }
+    .nav-btn { background: transparent; color: var(--muted); padding: 6px 2px; font-size: 11px; display: flex; flex-direction: column; align-items: center; gap: 2px; }
+    .nav-btn.active { color: var(--pink-dark); }
+    .hidden { display: none !important; }
+    .muted { color: var(--muted); font-size: 12px; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand-wrap">
+      <div class="logo" id="headerAvatar">TP</div>
+      <div>
+        <div class="brand-title" id="headerName">Tp Chinese Drama</div>
+        <div class="brand-sub">VIP Short Drama Portal</div>
+      </div>
+    </div>
+    <div class="row">
+      <span id="vipStatusBadge" class="pill">Free</span>
+      <span id="cloudBadge" class="pill">Local</span>
+    </div>
+  </header>
+
+  <main>
+    <section id="playerCard" class="card hidden">
+      <div class="row" style="justify-content:space-between; margin-bottom:8px;">
+        <strong id="playerTitle">Now Playing</strong>
+        <button class="ghost" onclick="closePlayer()">ပိတ်မည်</button>
+      </div>
+      <div id="playerBody"></div>
+    </section>
+
+    <section id="page-home">
+      <div class="banner">
+        <h2>Hello, welcome to Tp Drama.</h2>
+        <p>Chinese short stories with Burmese subtitles</p>
+      </div>
+      <div id="dramaGrid" class="grid"></div>
+    </section>
+
+    <section id="page-vip" class="hidden">
+      <div class="card">
+        <h3 style="margin:0 0 8px;">VIP Membership</h3>
+        <div id="payInfoBox"></div>
+        <img id="qrPreview" class="qr-img hidden" alt="Payment QR" />
+        <a id="tgContactBtn" href="https://t.me/tpchinesecinema" target="_blank" style="text-decoration:none; display:block; margin-top:8px;">
+          <button style="width:100%;">Contact us on Telegram</button>
+        </a>
+      </div>
+      <div class="card">
+        <h4 style="margin:0 0 8px;">ငွေလွဲပြေစာ (Slip) တင်ရန်</h4>
+        <input id="slipUser" placeholder="User ID / Name / Telegram (@username)" />
+        <input id="slipRef" placeholder="Transaction Ref / Note" />
+        <input id="slipFile" type="file" accept="image/*" />
+        <button onclick="submitSlip()">Slip ပို့မည်</button>
+        <div id="mySlipStatus" class="muted" style="margin-top:8px;"></div>
+      </div>
+    </section>
+
+    <section id="page-history" class="hidden">
+      <h3 style="margin:0 0 10px;">Viewed history</h3>
+      <div id="historyList"></div>
+    </section>
+
+    <section id="page-saved" class="hidden">
+      <div class="card">
+        <h3 style="margin:0 0 8px;">Profile ပြင်ရန်</h3>
+        <input id="profName" placeholder="ကိုယ့်အမည်" />
+        <input id="profHandle" placeholder="Telegram username (ဥပမာ @Tpckdrama)" />
+        <input id="profFile" type="file" accept="image/*" />
+        <button onclick="saveProfile()">Profile သိမ်းမည်</button>
+      </div>
+      <h3 style="margin:12px 0 8px;">Saved movies</h3>
+      <div id="savedList"></div>
+    </section>
+
+    <section id="page-admin" class="hidden">
+      <div class="tabs">
+        <button class="tab active" data-atab="drama" onclick="switchAdminTab('drama')">Drama</button>
+        <button class="tab" data-atab="media" onclick="switchAdminTab('media')">Link & Poster</button>
+        <button class="tab" data-atab="pay" onclick="switchAdminTab('pay')">Pay & TG</button>
+        <button class="tab" data-atab="vip" onclick="switchAdminTab('vip')">VIP (<span id="pendingCount">0</span>)</button>
+      </div>
+
+      <div id="atab-drama" class="card">
+        <h4 style="margin:0 0 8px;">Add new movie</h4>
+        <input id="mTitle" placeholder="Movie name" />
+        <div class="row">
+          <input id="mParts" placeholder="Number of parts" style="flex:1;" />
+          <input id="mVipStart" type="number" placeholder="VIP starting section (0 = All VIP)" style="flex:1;" />
+        </div>
+        <input id="mSummary" placeholder="Summary" />
+        <button onclick="addMovie()">Add</button>
+        <div id="adminMovieList" style="margin-top:12px;"></div>
+      </div>
+
+      <div id="atab-media" class="card hidden">
+        <h4 style="margin:0 0 8px;">Link & Poster</h4>
+        <select id="mediaMovieSelect"></select>
+        <input id="posterFile" type="file" accept="image/*" />
+        <input id="posterUrl" placeholder="Poster Image URL (https://...)" />
+        <input id="videoUrl" placeholder="Video / Telegram Link (https://...)" />
+        <button onclick="saveMedia()">Save Media</button>
+      </div>
+
+      <div id="atab-pay" class="card hidden">
+        <h4 style="margin:0 0 8px;">Pay & Telegram Settings</h4>
+        <input id="payPrice" placeholder="Price (5,000 Ks)" />
+        <input id="payKpay" placeholder="KPay" />
+        <input id="payWave" placeholder="Wave" />
+        <input id="payTg" placeholder="Telegram Link" />
+        <input id="qrFile" type="file" accept="image/*" />
+        <button onclick="savePay()">Save Payment Info</button>
+      </div>
+
+      <div id="atab-vip" class="card hidden">
+        <h4 style="margin:0 0 8px;">VIP Slip Approvals</h4>
+        <div id="adminSlipList"></div>
+      </div>
+    </section>
+  </main>
+
+  <nav class="bottom-nav">
+    <button class="nav-btn active" data-page="home" onclick="goPage('home')">Home</button>
+    <button class="nav-btn" data-page="vip" onclick="goPage('vip')">VIP</button>
+    <button class="nav-btn" data-page="history" onclick="goPage('history')">History</button>
+    <button class="nav-btn" data-page="saved" onclick="goPage('saved')">Saved</button>
+    <button class="nav-btn" data-page="admin" onclick="goPage('admin')">Admin</button>
+  </nav>
+
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+  <script>
+    const firebaseConfig = {
+      apiKey: "AIzaSyA2cgBM45kqswVba1zbWu77i9spS6w25iM",
+      authDomain: "tp-drama.firebaseapp.com",
+      projectId: "tp-drama",
+      storageBucket: "tp-drama.firebasestorage.app",
+      messagingSenderId: "762080475287",
+      appId: "1:762080475287:web:0905aaed93033bc9cad1d2",
+      measurementId: "G-RMVBY9W38M"
+    };
+
+    const uid = localStorage.getItem("tp_uid") || ("u_" + Math.random().toString(36).slice(2, 10));
+    localStorage.setItem("tp_uid", uid);
+
+    let db = null;
+    let state = {
+      movies: [], slips: [], vipUsers: [],
+      pay: { price: "5,000 Ks", kpay: "09xxxxxxxxx", wave: "09xxxxxxxxx", tg: "https://t.me/tpchinesecinema", qr: "" }
+    };
+    let localUser = { name: "Tp Chinese Drama", handle: "@Tpckdrama", avatar: "", saved: [], history: [] };
+
+    const loadLocalUser = () => {
+      try { const r = localStorage.getItem("tp_user_data"); if (r) localUser = { ...localUser, ...JSON.parse(r) }; } catch (_) {}
+    };
+    const saveLocalUser = () => localStorage.setItem("tp_user_data", JSON.stringify(localUser));
+
+    function fileToDataUrl(file, maxW = 600) {
+      return new Promise((resolve) => {
+        const reader = new FileReader();
+        reader.onload = () => {
+          const img = new Image();
+          img.onload = () => {
+            const s = Math.min(1, maxW / img.width);
+            const c = document.createElement("canvas");
+            c.width = img.width * s; c.height = img.height * s;
+            c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+            resolve(c.toDataURL("image/jpeg", 0.75));
+          };
+          img.src = reader.result;
+        };
+        reader.readAsDataURL(file);
+      });
+    }
+
+    const isVipUnlocked = () => (state.vipUsers || []).includes(uid) || (state.vipUsers || []).includes((localUser.handle || "").toLowerCase());
+
+    function goPage(page) {
+      ["home", "vip", "history", "saved", "admin"].forEach((p) => document.getElementById("page-" + p).classList.toggle("hidden", p !== page));
+      document.querySelectorAll(".nav-btn").forEach((b) => b.classList.toggle("active", b.dataset.page === page));
+      renderAll();
+    }
+
+    function switchAdminTab(tab) {
+      ["drama", "media", "pay", "vip"].forEach((t) => document.getElementById("atab-" + t).classList.toggle("hidden", t !== tab));
+      document.querySelectorAll(".tab").forEach((b) => b.classList.toggle("active", b.dataset.atab === tab));
+    }
+
+    function renderAll() {
+      const vipOk = isVipUnlocked();
+      const vBadge = document.getElementById("vipStatusBadge");
+      vBadge.textContent = vipOk ? "VIP Active" : "Free";
+      vBadge.className = vipOk ? "pill vip" : "pill";
+
+      document.getElementById("headerName").textContent = localUser.name || "Tp Chinese Drama";
+      document.getElementById("headerAvatar").innerHTML = localUser.avatar ? `<img src="${localUser.avatar}" />` : "TP";
+      document.getElementById("profName").value = localUser.name || "";
+      document.getElementById("profHandle").value = localUser.handle || "";
+
+      const grid = document.getElementById("dramaGrid");
+      grid.innerHTML = "";
+      (state.movies || []).forEach((m, idx) => {
+        const saved = (localUser.saved || []).includes(m.id);
+        const card = document.createElement("div");
+        card.className = "card"; card.style.padding = "10px";
+        card.innerHTML = `
+          <div class="poster-box">
+            ${m.poster ? `<img src="${m.poster}" alt="${m.title}" />` : ""}
+            ${m.parts ? `<div class="ep-badge">${m.parts}</div>` : ""}
+            <div class="vip-badge">${Number(m.vipStart || 0) > 0 ? `VIP ep ${m.vipStart}+` : "VIP"}</div>
+          </div>
+          <div class="movie-title">${m.title}</div>
+          <div class="movie-sub">${m.summary || ""}</div>
+          <div class="row" style="margin-top:8px;">
+            <button style="flex:1; padding:8px;" onclick="watchMovie(${idx})">Watch</button>
+            <button class="ghost" style="padding:8px 10px;" onclick="toggleSave('${m.id}')">${saved ? "Saved" : "Save"}</button>
+          </div>`;
+        grid.appendChild(card);
+      });
+
+      const pay = state.pay || {};
+      document.getElementById("payInfoBox").innerHTML = `<div>Price: <strong>${pay.price || "5,000 Ks"}</strong></div><div>KPay: <strong>${pay.kpay || "09xxxxxxxxx"}</strong></div><div>Wave: <strong>${pay.wave || "09xxxxxxxxx"}</strong></div>`;
+      const qr = document.getElementById("qrPreview");
+      if (pay.qr) { qr.src = pay.qr; qr.classList.remove("hidden"); } else { qr.classList.add("hidden"); }
+      document.getElementById("tgContactBtn").href = pay.tg || "https://t.me/tpchinesecinema";
+      document.getElementById("payPrice").value = pay.price || "";
+      document.getElementById("payKpay").value = pay.kpay || "";
+      document.getElementById("payWave").value = pay.wave || "";
+      document.getElementById("payTg").value = pay.tg || "";
+
+      const mySlip = (state.slips || []).find((s) => s.uid === uid);
+      document.getElementById("mySlipStatus").textContent = mySlip ? `နောက်ဆုံး Slip အခြေအနေ: ${mySlip.status.toUpperCase()}` : "";
+
+      document.getElementById("historyList").innerHTML = (localUser.history || []).map((h) => `<div class="list-item"><div><strong>${h.title}</strong></div><span class="muted">${h.date}</span></div>`).join("") || `<div class="muted">No history yet</div>`;
+      const savedMovies = (state.movies || []).filter((m) => (localUser.saved || []).includes(m.id));
+      document.getElementById("savedList").innerHTML = savedMovies.map((m) => `<div class="list-item"><strong>${m.title}</strong><button class="ghost" onclick="watchById('${m.id}')">Watch</button></div>`).join("") || `<div class="muted">No saved movies</div>`;
+
+      document.getElementById("mediaMovieSelect").innerHTML = (state.movies || []).map((m) => `<option value="${m.id}">${m.title}</option>`).join("");
+      document.getElementById("adminMovieList").innerHTML = (state.movies || []).map((m) => `<div class="list-item"><div><strong>${m.title}</strong> <span class="muted">(${m.parts || "N/A"})</span></div><button class="danger" onclick="deleteMovie('${m.id}')">Delete</button></div>`).join("");
+
+      const slips = state.slips || [];
+      document.getElementById("pendingCount").textContent = slips.filter((s) => s.status === "pending").length;
+      document.getElementById("adminSlipList").innerHTML = slips.map((s) => `
+        <div class="card" style="padding:12px;">
+          <div><strong>${s.user || s.uid}</strong> · <span class="muted">${s.status}</span></div>
+          <div class="muted">${s.ref || ""}</div>
+          ${s.img ? `<img src="${s.img}" class="qr-img" />` : ""}
+          <div class="row">
+            <button class="ok" onclick="approveSlip('${s.id}')">Approve & Unlock VIP</button>
+            <button class="danger" onclick="rejectSlip('${s.id}')">Reject</button>
+          </div>
+        </div>`).join("") || `<div class="muted">No slips yet</div>`;
+    }
+
+    async function syncState() {
+      renderAll();
+      if (!db) return;
+      try { await db.collection("portal").doc("main").set(state, { merge: true }); }
+      catch (e) { alert("Firestore error: " + e.message); }
+    }
+
+    window.addMovie = async () => {
+      const title = document.getElementById("mTitle").value.trim();
+      if (!title) return alert("Movie name ထည့်ပါ။");
+      state.movies.unshift({
+        id: "m_" + Date.now(), title,
+        parts: document.getElementById("mParts").value.trim(),
+        vipStart: Number(document.getElementById("mVipStart").value || 0),
+        summary: document.getElementById("mSummary").value.trim(),
+        poster: "", link: ""
+      });
+      ["mTitle", "mParts", "mVipStart", "mSummary"].forEach((id) => (document.getElementById(id).value = ""));
+      await syncState();
+    };
+    window.deleteMovie = async (id) => { state.movies = state.movies.filter((m) => m.id !== id); await syncState(); };
+    window.saveMedia = async () => {
+      const m = state.movies.find((x) => x.id === document.getElementById("mediaMovieSelect").value);
+      if (!m) return;
+      const f = document.getElementById("posterFile").files[0];
+      const u = document.getElementById("posterUrl").value.trim();
+      if (f) m.poster = await fileToDataUrl(f, 500); else if (u) m.poster = u;
+      const v = document.getElementById("videoUrl").value.trim();
+      if (v) m.link = v;
+      await syncState(); alert("Poster & Link သိမ်းပြီးပါပြီ။");
+    };
+    window.savePay = async () => {
+      const f = document.getElementById("qrFile").files[0];
+      state.pay = {
+        price: document.getElementById("payPrice").value.trim() || "5,000 Ks",
+        kpay: document.getElementById("payKpay").value.trim(),
+        wave: document.getElementById("payWave").value.trim(),
+        tg: document.getElementById("payTg").value.trim() || "https://t.me/tpchinesecinema",
+        qr: f ? await fileToDataUrl(f, 450) : (state.pay.qr || "")
+      };
+      await syncState(); alert("Payment info သိမ်းပြီးပါပြီ။");
+    };
+    window.submitSlip = async () => {
+      const user = document.getElementById("slipUser").value.trim() || localUser.handle || uid;
+      const ref = document.getElementById("slipRef").value.trim();
+      const f = document.getElementById("slipFile").files[0];
+      const img = f ? await fileToDataUrl(f, 500) : "";
+      if (!ref && !img) return alert("Slip ပုံ သို့မဟုတ် Ref ထည့်ပါ။");
+      state.slips.unshift({ id: "s_" + Date.now(), uid, user, ref, img, status: "pending" });
+      await syncState(); alert("Slip ပို့ပြီးပါပြီ။");
+    };
+    window.approveSlip = async (id) => {
+      const s = state.slips.find((x) => x.id === id); if (!s) return;
+      s.status = "approved";
+      if (!state.vipUsers.includes(s.uid)) state.vipUsers.push(s.uid);
+      if (s.user && s.user.startsWith("@") && !state.vipUsers.includes(s.user.toLowerCase())) state.vipUsers.push(s.user.toLowerCase());
+      await syncState();
+    };
+    window.rejectSlip = async (id) => {
+  const s = state.slips.find((x) => x.id === id);
+  if (s) s.status = "rejected";
+  await syncState();
+};
+
+window.toggleSave = (id) => {
+  const i = localUser.saved.indexOf(id);
+  if (i >= 0) localUser.saved.splice(i, 1);
+  else localUser.saved.unshift(id);
+  saveLocalUser();
+  renderAll();
+};
+
+window.saveProfile = async () => {
+  localUser.name = document.getElementById("profName").value.trim() || "Tp Chinese Drama";
+  localUser.handle = document.getElementById("profHandle").value.trim();
+  const f = document.getElementById("profFile").files[0];
+  if (f) localUser.avatar = await fileToDataUrl(f, 240);
+  saveLocalUser();
+  renderAll();
+  alert("Profile သိမ်းပြီးပါပြီ။");
+};
+
+window.watchById = (id) => {
+  const idx = state.movies.findIndex((m) => m.id === id);
+  if (idx >= 0) watchMovie(idx);
+};
+
+window.watchMovie = (idx) => {
+  const m = state.movies[idx];
+  if (!m) return;
+  if (Number(m.vipStart || 0) === 0 && !isVipUnlocked()) {
+    alert("VIP ဇာတ်ကားပါ။ VIP tab မှာ slip တင်ပြီး approve ယူပါ။");
+    goPage("vip");
+    return;
+  }
+  localUser.history.unshift({ title: m.title, date: new Date().toLocaleDateString("en-GB") });
+  saveLocalUser();
+  const box = document.getElementById("playerCard"), body = document.getElementById("playerBody");
+  document.getElementById("playerTitle").textContent = m.title;
+  box.classList.remove("hidden");
+  if (!m.link) body.innerHTML = `<div class="muted">Video link မထည့်ရသေးပါ။</div>`;
+  else if (m.link.includes("t.me/")) body.innerHTML = `<a href="${m.link}" target="_blank"><button style="width:100%;">Telegram မှာ တိုက်ရိုက်ကြည့်ရန်</button></a>`;
+  else if (m.link.match(/\.(mp4|webm|m3u8)(\?|$)/i)) body.innerHTML = `<video src="${m.link}" controls autoplay playsinline></video>`;
+  else body.innerHTML = `<iframe src="${m.link}" allowfullscreen></iframe>`;
+  box.scrollIntoView({ behavior: "smooth" });
+  renderAll();
+};
+
+window.closePlayer = () => {
+  document.getElementById("playerCard").classList.add("hidden");
+  document.getElementById("playerBody").innerHTML = "";
+};
+
+loadLocalUser();
+renderAll();
+try {
+  firebase.initializeApp(firebaseConfig);
+  db = firebase.firestore();
+  const b = document.getElementById("cloudBadge");
+  b.textContent = "Live Cloud";
+  b.className = "pill live";
+  db.collection("portal").doc("main").onSnapshot((doc) => {
+    if (doc.exists) {
+      state = { ...state, ...doc.data() };
+      renderAll();
+    }
+  });
+} catch (e) {
+  console.error(e);
+}
+  </script>
+</body>
+</html>
